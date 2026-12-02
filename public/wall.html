@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live mosaic</title>
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0e0b12;color:#f4eff8;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;height:100%;padding:2.5vh 2.5vw}
+.stage{display:flex;align-items:center;justify-content:center;height:100%;min-height:0}
+canvas{max-width:100%;max-height:95vh;border-radius:6px;box-shadow:0 20px 60px #000}
+aside{width:clamp(200px,20vw,320px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+h1{font-size:clamp(24px,2.6vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+.n{font-size:clamp(36px,4vw,72px);font-weight:800;line-height:1;color:#ff4f8b}
+.bar{height:8px;background:#2a2431;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#ff4f8b;transition:width .6s}
+.qr{background:#fff;color:#111;font-size:12px;overflow-wrap:anywhere;padding:12px;border-radius:14px;width:fit-content;max-width:100%}.qr img,.qr canvas{display:block;width:100%!important;height:auto!important;max-width:200px;box-shadow:none;border-radius:0}
+.cap{font-size:clamp(14px,1.2vw,20px);opacity:.85}
+.last{display:flex;gap:10px;align-items:center;min-height:64px}.last canvas{width:64px;height:64px;max-height:none;border-radius:8px;box-shadow:none}
+button{position:fixed;right:12px;bottom:12px;font:inherit;font-size:14px;background:#2a2431;color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;opacity:.6}
+:fullscreen button{display:none}
+@media(max-width:700px){html,body{overflow:auto}.wrap{grid-template-columns:1fr;height:auto}aside{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="stage"><canvas id="c" width="1200" height="800"></canvas></div>
+ <aside>
+  <h1 id="title">Loading…</h1>
+  <div><div class="n" id="n">0</div><div class="cap" id="of"></div></div>
+  <div class="bar"><i id="bar" style="width:0"></i></div>
+  <div class="qr" id="qr"></div>
+  <div class="cap">Scan to add your photo to the mosaic</div>
+  <div class="last" id="last"></div>
+ </aside>
+</div>
+<button id="fs">Full screen</button>
+<script src="/common.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const id = location.pathname.split('/').pop();
+let meta, target, cell = 20, v = -1; const tiles = new Map(); // i -> {t, canvas}
+let fresh = new Map(), first = true; // i -> time first seen
+const c = $('#c'), x = c.getContext('2d');
+async function init() {
+  meta = await MW.api('/api/events/' + id);
+  $('#title').textContent = meta.name; document.title = meta.name + ' · Live mosaic';
+  MW.qr($('#qr'), location.origin + '/e/' + id, 200);
+  target = await MW.loadImg('/api/events/' + id + '/target?v=' + meta.v).catch(() => null);
+  cell = Math.max(6, Math.floor(1800 / Math.max(meta.cols, meta.rows))); c.width = cell * meta.cols; c.height = cell * meta.rows;
+  v = meta.v; poll(); setInterval(poll, 4000); requestAnimationFrame(loop);
+}
+async function poll() {
+  let d; try { d = await MW.api('/api/events/' + id + '/cells'); } catch (e) { return; }
+  if (d.v !== v) return location.reload();
+  $('#n').textContent = d.filled; $('#of').textContent = `of ${d.total} photos`; $('#bar').style.width = (100 * d.filled / d.total) + '%';
+  const seen = new Set();
+  for (const cl of d.cells) {
+    seen.add(cl.i); const have = tiles.get(cl.i);
+    if (have && have.t === cl.t) continue;
+    let im = null; if (!cl.f) im = await MW.loadImg('/api/events/' + id + '/tiles/' + cl.i + '?t=' + cl.t).catch(() => null);
+    tiles.set(cl.i, { t: cl.t, canvas: MW.tint(im, cl.m, meta.colors[cl.i], meta.shift, meta.tint, Math.min(240, cell * 2)) });
+    if (!first) fresh.set(cl.i, performance.now());
+  }
+  first = false;
+  for (const i of [...tiles.keys()]) if (!seen.has(i)) tiles.delete(i);
+  const newest = d.cells.filter(cl => !cl.f).sort((a, b) => b.t - a.t).slice(0, 3);
+  $('#last').innerHTML = ''; newest.forEach(cl => { const t = tiles.get(cl.i); if (t) { const k = MW.cv(64, 64); k.getContext('2d').drawImage(t.canvas, 0, 0, 64, 64); $('#last').appendChild(k); } });
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(now) {
+  x.fillStyle = '#16121b'; x.fillRect(0, 0, c.width, c.height);
+  if (target) { x.globalAlpha = .22; MW.cover(x, target, c.width, c.height); x.globalAlpha = 1; }
+  const pops = [];
+  for (const [i, t] of tiles) {
+    const q = (i % meta.cols) * cell, r = Math.floor(i / meta.cols) * cell, age = now - (fresh.get(i) || -1e9);
+    if (!reduce && age < 2500) pops.push([t, q, r, age]); else x.drawImage(t.canvas, q, r, cell, cell);
+  }
+  for (const [t, q, r, age] of pops) { // newly arrived tiles pop in, drawn on top
+    const k = 1 + .9 * (1 - age / 2500) ** 2, s = cell * k;
+    x.save(); x.shadowColor = '#ff4f8b'; x.shadowBlur = 30 * (1 - age / 2500); x.drawImage(t.canvas, q + cell / 2 - s / 2, r + cell / 2 - s / 2, s, s); x.restore();
+  }
+  requestAnimationFrame(loop);
+}
+$('#fs').onclick = () => document.documentElement.requestFullscreen?.().catch(() => {});
+init().catch(e => { $('#title').textContent = 'Event not found'; });
+}
+</script>
+</body>
+</html>

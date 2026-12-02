@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaic Wall Studio</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14111a);--ink:light-dark(#1b1622,#f2eef7);--mute:light-dark(#6b6475,#a39cae);--line:light-dark(#e6e1ec,#2c2636);--panel:light-dark(#f6f3f9,#1d1925);--acc:#c8235f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px max(4vw,14px);border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0;cursor:pointer}h1 b{color:var(--acc)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:none;border:1px solid var(--line);color:var(--ink)}nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:20px max(4vw,14px);max-width:1240px;margin:auto}
+.view{display:none}.view.on{display:block}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px}p.sub{color:var(--mute);margin:0 0 18px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.ghost,.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=number],input[type=text],input[type=password]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+label{display:block;font-size:14px;color:var(--mute)}label>input{margin-top:4px}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.note{font-size:14px;color:var(--mute)}
+.big{font-size:clamp(56px,10vw,110px);font-weight:800;line-height:1;color:var(--acc);letter-spacing:-.03em}
+canvas{display:block;max-width:100%}
+#preview{width:100%;height:auto;border-radius:10px}
+video{width:100%;border-radius:12px;background:#000;aspect-ratio:1;object-fit:cover}
+.evs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.ev{text-align:left;display:block;height:auto;padding:0;overflow:hidden;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.ev img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;background:var(--line)}.ev div{padding:12px 14px}
+.feed{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-top:12px}
+.feed figure{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.feed canvas{width:100%;border-radius:8px}.feed b{font-size:20px;display:block}.feed small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed figure.wait{border:2px solid var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+td canvas{width:48px;height:48px;border-radius:6px}
+.count{position:absolute;inset:0;display:none;place-items:center;font-size:120px;font-weight:800;color:#fff;text-shadow:0 4px 20px #000}
+.qrbox{background:#fff;color:#111;font-size:13px;overflow-wrap:anywhere;padding:14px;border-radius:14px;width:fit-content;max-width:100%}
+.link{font-family:ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:9}
+.login{max-width:380px;margin:10vh auto}
+#printArea{display:none}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}
+ #printArea .sheet{display:flex;flex-wrap:wrap;gap:4mm}
+ #printArea figure{margin:0;break-inside:avoid;position:relative}
+ #printArea figure img{display:block}
+ #printArea .lab{position:absolute;right:1.5mm;top:1.5mm;font:700 9pt system-ui;color:#fff;background:rgba(0,0,0,.55);padding:.3mm 1.2mm;border-radius:1mm}
+ #printArea figcaption{font:8pt system-ui;color:#333;margin-top:1mm;max-width:100%;overflow:hidden;white-space:nowrap}
+ #printArea .poster{text-align:center;font-family:system-ui;padding-top:20mm}
+ #printArea .poster h1{font-size:34pt;margin:0 0 6mm}#printArea .poster p{font-size:16pt}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="home">Mosaic Wall <b>Studio</b></h1>
+ <nav id="tabs" hidden>
+  <button data-t="setup">Setup</button><button data-t="share">QR &amp; links</button><button data-t="booth" class="on">Booth</button><button data-t="tiles">Tiles</button>
+ </nav>
+</header>
+<main>
+<div class="view login" id="vLogin">
+ <h2>Sign in</h2><p class="sub">Enter the admin key for this studio.</p>
+ <form id="loginF"><input type="password" id="keyIn" autocomplete="current-password" placeholder="Admin key"><div class="row"><button>Sign in</button></div></form>
+ <p class="note" id="loginErr"></p>
+</div>
+
+<div class="view" id="vList">
+ <div class="row" style="justify-content:space-between;margin:0 0 16px"><h2 style="margin:0">Your events</h2><button id="newEv">New event</button></div>
+ <div class="evs" id="evs"></div>
+</div>
+
+<div class="view" id="vSetup">
+ <h2 id="setupTitle">Event setup</h2>
+ <p class="sub">Main picture, board grid and tile size. Changing the picture or grid clears placed tiles.</p>
+ <div class="grid">
+  <div class="card">
+   <label>Event name<input type="text" id="evName" maxlength="120" placeholder="e.g. Tolu &amp; David's Wedding"></label>
+   <div class="row"><label class="btn">Choose main picture<input type="file" id="targetIn" accept="image/*" hidden></label><span class="note" id="tNote"></span></div>
+   <div class="fields">
+    <label>Columns<input type="number" id="cols" min="4" max="100" value="30"></label>
+    <label>Rows<input type="number" id="rows" min="4" max="100" value="20"></label>
+    <label>Tile size (mm)<input type="number" id="mm" min="10" max="200" value="50"></label>
+   </div>
+   <label>Colour match strength: <span id="shiftV"></span><input type="range" id="shift" min="0" max="1" step="0.05" value="0.6"></label>
+   <label>Tint overlay: <span id="tintV"></span><input type="range" id="tint" min="0" max="0.8" step="0.05" value="0.35"></label>
+   <label class="row" style="color:var(--ink)"><input type="checkbox" id="open" checked> Accept guest uploads</label>
+   <p class="note" id="sizeInfo"></p>
+   <div class="row"><button id="saveEv">Save event</button><button class="ghost" id="keyDl">Download board key</button><button class="ghost" id="keyPrint">Print board key</button></div>
+   <div class="row"><button class="ghost" id="delEv">Delete event</button></div>
+  </div>
+  <div class="card"><canvas id="preview" width="600" height="400"></canvas><p class="note">Higher strength = the finished wall looks more like the main picture; lower = guests' faces show more.</p></div>
+ </div>
+</div>
+
+<div class="view" id="vShare">
+ <h2>QR code &amp; links</h2>
+ <p class="sub">Put the QR on tables and at the booth. Guests scan it, upload a photo and get their spot number; the tile prints here.</p>
+ <div class="grid">
+  <div class="card">
+   <div class="qrbox" id="qr"></div>
+   <p><b>Guest upload link</b></p><div class="link" id="gLink"></div>
+   <div class="row"><button class="ghost" id="copyG">Copy link</button><button id="posterBtn">Print QR poster</button></div>
+  </div>
+  <div class="card">
+   <p style="margin-top:0"><b>Live wall</b> — open on the TV or projector</p><div class="link" id="wLink"></div>
+   <div class="row"><a class="btn" id="openWall" target="_blank" rel="noopener">Open live wall</a><button class="ghost" id="copyW">Copy link</button></div>
+  </div>
+ </div>
+</div>
+
+<div class="view" id="vBooth">
+ <div class="grid">
+  <div class="card">
+   <h2 id="boothTitle" style="font-size:22px">Booth</h2>
+   <label class="row" style="color:var(--ink);margin-top:4px"><input type="checkbox" id="autoPrint"> Print new photos automatically</label>
+   <div class="row"><button id="printWait" disabled>Print waiting (0)</button><span class="note" id="live">Live · checking every 3s</span></div>
+   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+   <p style="margin:0"><b>Booth camera</b> <span class="note">for guests without a phone</span></p>
+   <label>Guest name (optional)<input type="text" id="gName" maxlength="60"></label>
+   <div style="position:relative;margin-top:12px"><video id="vid" playsinline muted hidden></video><div class="count" id="count"></div></div>
+   <div class="row"><button class="ghost" id="camBtn">Start camera</button><button id="snapBtn" hidden>Take photo (3s)</button><label class="btn ghost">Upload photo(s)<input type="file" id="photoIn" accept="image/*" multiple hidden></label></div>
+  </div>
+  <div class="card">
+   <div class="note">Latest spot</div><div class="big" id="spot">—</div><div class="note" id="spotWords">Waiting for the first photo…</div>
+   <canvas id="mini" style="width:100%;margin-top:12px;border-radius:8px"></canvas>
+  </div>
+ </div>
+ <h2 style="font-size:22px;margin-top:24px">Incoming photos</h2>
+ <div class="feed" id="feed"></div>
+</div>
+
+<div class="view" id="vTiles">
+ <h2>Tiles</h2>
+ <div class="row" style="margin:0 0 14px"><button class="ghost" id="fillBtn">Fill empty spots with colour tiles</button><button class="ghost" id="finalDl">Download finished mosaic</button><span class="note" id="tilesInfo"></span></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Tile</th><th>Spot</th><th>Guest</th><th>From</th><th>Time</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+</div>
+</main>
+<div id="printArea"></div>
+<script src="/common.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), esc = MW.esc;
+let ev = null, tImg = null, newTarget = null, colors = null, cells = [], tileCache = new Map(), stream = null, lastSeen = 0, pollT = null, printing = false;
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+const show = v => { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === v)); $('#tabs').hidden = !['vSetup', 'vShare', 'vBooth', 'vTiles'].includes(v); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', 'v' + b.dataset.t[0].toUpperCase() + b.dataset.t.slice(1) === v)); };
+const dl = (url, name) => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+const N = () => ev.cols * ev.rows;
+
+/* ---------- login & list ---------- */
+$('#loginF').onsubmit = async e => { e.preventDefault(); try { localStorage.setItem('mw-key', $('#keyIn').value); } catch (x) {} start(); };
+async function start() {
+  try { await MW.api('/api/login', { method: 'POST' }); } catch (e) { show('vLogin'); $('#loginErr').textContent = MW.key() ? 'That key is not right.' : ''; return; }
+  const want = location.hash.slice(1); if (want) { try { return openEvent(want); } catch (e) {} } list();
+}
+async function list() {
+  stopPoll(); ev = null; location.hash = ''; show('vList');
+  const evs = await MW.api('/api/events');
+  $('#evs').innerHTML = evs.length ? evs.map(e => `<button class="ev" data-id="${esc(e.id)}"><img src="/api/events/${esc(e.id)}/target?v=${e.v}" alt=""><div><b>${esc(e.name)}</b><br><span class="note">${e.filled} / ${e.cols * e.rows} tiles${e.open ? '' : ' · closed'}</span></div></button>`).join('') : '<p class="note">No events yet. Create your first one.</p>';
+}
+$('#evs').onclick = e => { const b = e.target.closest('.ev'); if (b) openEvent(b.dataset.id); };
+$('#home').onclick = () => MW.key() && list();
+$('#newEv').onclick = () => { ev = { id: null, name: '', cols: 30, rows: 20, mm: 50, shift: .6, tint: .35, open: true, colors: [] }; tImg = null; newTarget = null; colors = null; cells = []; fillForm(); drawPreview(); show('vSetup'); };
+
+async function openEvent(id) {
+  ev = await MW.api('/api/events/' + id); location.hash = id; newTarget = null; colors = ev.colors; tileCache.clear(); lastSeen = 0;
+  tImg = await MW.loadImg('/api/events/' + id + '/target?v=' + ev.v).catch(() => null);
+  fillForm(); drawPreview(); fillShare(); $('#feed').innerHTML = ''; $('#boothTitle').textContent = ev.name;
+  show('vBooth'); startPoll();
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b || !ev || !ev.id) return; show('v' + b.dataset.t[0].toUpperCase() + b.dataset.t.slice(1)); if (b.dataset.t === 'tiles') renderTable(); };
+
+/* ---------- setup ---------- */
+function fillForm() {
+  $('#evName').value = ev.name; $('#cols').value = ev.cols; $('#rows').value = ev.rows; $('#mm').value = ev.mm; $('#shift').value = ev.shift; $('#tint').value = ev.tint; $('#open').checked = ev.open;
+  $('#setupTitle').textContent = ev.id ? 'Event setup' : 'New event'; $('#delEv').hidden = !ev.id; formInfo();
+}
+function formInfo() {
+  const c = +$('#cols').value, r = +$('#rows').value, mm = +$('#mm').value, W = c * mm / 10, H = r * mm / 10;
+  $('#shiftV').textContent = Math.round($('#shift').value * 100) + '%'; $('#tintV').textContent = Math.round($('#tint').value * 100) + '%';
+  $('#sizeInfo').textContent = `${c * r} tiles · finished board ${W.toFixed(0)} × ${H.toFixed(0)} cm (${(W / 2.54).toFixed(0)} × ${(H / 2.54).toFixed(0)} in). Rough guide: 1.5–2 tiles per guest.`;
+  $('#tNote').textContent = tImg ? (newTarget ? 'New picture loaded — save to apply' : 'Picture set') : 'No picture yet';
+  ['#keyDl', '#keyPrint'].forEach(s => $(s).disabled = !tImg);
+}
+function drawPreview() {
+  const c = $('#preview'), cols = +$('#cols').value, rows = +$('#rows').value, x = c.getContext('2d');
+  if (!tImg || cols < 4 || rows < 4) { c.width = 600; c.height = 300; x.clearRect(0, 0, 600, 300); x.fillStyle = '#8a8294'; x.font = '22px system-ui'; x.textAlign = 'center'; x.fillText('Choose the main picture', 300, 150); return; }
+  colors = MW.cellColors(tImg, cols, rows);
+  const cell = Math.max(4, Math.floor(640 / cols)); c.width = cell * cols; c.height = cell * rows;
+  colors.forEach((t, i) => { x.fillStyle = `rgb(${t})`; x.fillRect((i % cols) * cell, Math.floor(i / cols) * cell, cell - 1, cell - 1); });
+}
+$('#targetIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const im = await MW.loadImg(URL.createObjectURL(f));
+  const w = Math.min(1800, im.naturalWidth), c = MW.cv(w, Math.round(w * im.naturalHeight / im.naturalWidth)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  newTarget = c.toDataURL('image/jpeg', .9); tImg = await MW.loadImg(newTarget); drawPreview(); formInfo();
+};
+['cols', 'rows', 'mm', 'shift', 'tint'].forEach(k => $('#' + k).oninput = () => { formInfo(); if (k === 'cols' || k === 'rows') drawPreview(); });
+$('#saveEv').onclick = async () => {
+  if (!tImg) return toast('Choose the main picture first');
+  const body = { id: ev.id, name: $('#evName').value.trim() || 'Untitled event', cols: +$('#cols').value, rows: +$('#rows').value, mm: +$('#mm').value, shift: +$('#shift').value, tint: +$('#tint').value, open: $('#open').checked, colors };
+  const destructive = ev.id && (newTarget || body.cols !== ev.cols || body.rows !== ev.rows);
+  if (destructive && cells.length && !confirm(`This clears all ${cells.length} placed tiles. Continue?`)) return;
+  if (newTarget) body.target = newTarget;
+  $('#saveEv').disabled = true;
+  try { const r = await MW.api('/api/events', { method: 'POST', body: JSON.stringify(body) }); toast('Saved'); await openEvent(r.id); show('vSetup'); }
+  catch (e) { toast(e.message); }
+  $('#saveEv').disabled = false;
+};
+$('#delEv').onclick = async () => { if (!confirm(`Delete “${ev.name}” and all its photos? This cannot be undone.`)) return; await MW.api('/api/events/' + ev.id, { method: 'DELETE' }); list(); };
+function keyCanvas() {
+  const cols = +$('#cols').value, rows = +$('#rows').value, p = 70, c = MW.cv(cols * p, rows * p), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = .3; MW.cover(x, tImg, c.width, c.height); x.globalAlpha = 1;
+  x.strokeStyle = '#333'; x.lineWidth = 1.5; x.font = 'bold 20px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let i = 0; i < cols * rows; i++) { const q = i % cols, r = Math.floor(i / cols); x.strokeRect(q * p, r * p, p, p); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(q * p + 8, r * p + p / 2 - 13, p - 16, 26); x.fillStyle = '#111'; x.fillText(MW.label(i, cols), q * p + p / 2, r * p + p / 2); }
+  return c;
+}
+$('#keyDl').onclick = () => keyCanvas().toBlob(b => dl(URL.createObjectURL(b), 'board-key.png'));
+$('#keyPrint').onclick = () => { $('#printArea').innerHTML = `<img src="${keyCanvas().toDataURL('image/png')}" style="width:100%">`; setTimeout(() => window.print(), 100); };
+
+/* ---------- share ---------- */
+function fillShare() {
+  const g = location.origin + '/e/' + ev.id, w = location.origin + '/w/' + ev.id;
+  $('#gLink').textContent = g; $('#wLink').textContent = w; $('#openWall').href = w; MW.qr($('#qr'), g, 240);
+}
+const copy = t => navigator.clipboard.writeText(t).then(() => toast('Copied'), () => toast(t));
+$('#copyG').onclick = () => copy($('#gLink').textContent); $('#copyW').onclick = () => copy($('#wLink').textContent);
+$('#posterBtn').onclick = () => {
+  const q = $('#qr').querySelector('img,canvas'); const src = q ? (q.tagName === 'CANVAS' ? q.toDataURL() : q.src) : '';
+  $('#printArea').innerHTML = `<div class="poster"><h1>${esc(ev.name)}</h1><p>Be part of the picture!<br>Scan, upload a selfie, then collect your tile at the booth.</p>${src ? `<img src="${src}" style="width:110mm;height:110mm;margin:8mm auto;display:block">` : ''}<p style="font-size:12pt">${esc($('#gLink').textContent)}</p></div>`;
+  setTimeout(() => window.print(), 150);
+};
+
+/* ---------- live feed ---------- */
+function stopPoll() { clearInterval(pollT); pollT = null; }
+function startPoll() { stopPoll(); poll(); pollT = setInterval(poll, 3000); }
+async function tileCanvas(cl, size) {
+  const k = cl.i + ':' + cl.t + ':' + size; if (tileCache.has(k)) return tileCache.get(k);
+  const im = cl.f ? null : await MW.loadImg(`/api/events/${ev.id}/tiles/${cl.i}?t=${cl.t}`).catch(() => null);
+  const c = MW.tint(im, cl.m, ev.colors[cl.i], ev.shift, ev.tint, size); tileCache.set(k, c); return c;
+}
+async function poll() {
+  if (!ev || !ev.id) return;
+  let d; try { d = await MW.api(`/api/events/${ev.id}/cells`); $('#live').textContent = 'Live · checking every 3s'; } catch (e) { $('#live').textContent = 'Connection lost — retrying…'; return; }
+  if (d.v !== ev.v) return openEvent(ev.id);
+  cells = d.cells;
+  const guestish = cells.filter(c => !c.f).sort((a, b) => b.t - a.t), waiting = guestish.filter(c => !c.p);
+  $('#printWait').textContent = `Print waiting (${waiting.length})`; $('#printWait').disabled = !waiting.length;
+  const newest = guestish[0];
+  if (newest && newest.t > lastSeen) {
+    const first = lastSeen === 0; lastSeen = newest.t;
+    $('#spot').textContent = MW.label(newest.i, ev.cols); $('#spotWords').textContent = MW.words(newest.i, ev.cols) + (newest.n ? ' · ' + newest.n : '');
+    MW.miniMap($('#mini'), ev, new Set(cells.map(c => c.i)), newest.i);
+    if (!first && $('#autoPrint').checked && waiting.length && !printing) printTiles(waiting.map(c => c.i));
+  }
+  const shown = guestish.slice(0, 40);
+  const figs = await Promise.all(shown.map(async cl => ({ cl, c: await tileCanvas(cl, 160) })));
+  $('#feed').innerHTML = ''; figs.forEach(({ cl, c }) => {
+    const f = document.createElement('figure'); if (!cl.p) f.className = 'wait'; f.appendChild(c);
+    f.insertAdjacentHTML('beforeend', `<b>${esc(MW.label(cl.i, ev.cols))}</b><small>${esc(cl.n || (cl.by === 'booth' ? 'Booth' : 'Guest'))}</small><small>${cl.p ? 'Printed' : 'Waiting to print'}</small>`);
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = cl.p ? 'Reprint' : 'Print'; b.style.marginTop = '6px'; b.onclick = () => printTiles([cl.i]); f.appendChild(b);
+    $('#feed').appendChild(f);
+  });
+  if (!figs.length) $('#feed').innerHTML = '<p class="note">No photos yet. Share the QR code from “QR &amp; links”.</p>';
+  if ($('#vTiles').classList.contains('on')) renderTable();
+}
+$('#printWait').onclick = () => printTiles(cells.filter(c => !c.f && !c.p).map(c => c.i));
+
+async function printTiles(ids) {
+  if (!ids.length) return; printing = true;
+  const mm = ev.mm, px = Math.min(MW.TILE, Math.round(mm / 25.4 * 300)), by = new Map(cells.map(c => [c.i, c]));
+  const parts = [];
+  for (const i of ids) { const cl = by.get(i); if (!cl) continue; const c = await tileCanvas(cl, px); parts.push(`<figure style="width:${mm}mm"><img src="${c.toDataURL('image/jpeg', .92)}" style="width:${mm}mm;height:${mm}mm"><span class="lab">${esc(MW.label(i, ev.cols))}</span><figcaption>${esc(MW.label(i, ev.cols))}${cl.n ? ' · ' + esc(cl.n) : ''}</figcaption></figure>`); }
+  $('#printArea').innerHTML = `<div class="sheet">${parts.join('')}</div>`;
+  await new Promise(r => setTimeout(r, 200)); window.print();
+  await Promise.all(ids.map(i => MW.api(`/api/events/${ev.id}/cells/${i}/printed`, { method: 'POST' }).catch(() => {})));
+  printing = false; poll();
+}
+
+/* ---------- booth camera / uploads ---------- */
+async function upload(img) {
+  const p = MW.prep(img);
+  try { const r = await MW.api(`/api/events/${ev.id}/photos`, { method: 'POST', body: JSON.stringify({ img: p.img, mean: p.mean, name: $('#gName').value.trim() }) }); toast('Spot ' + r.label); }
+  catch (e) { toast(e.message); }
+}
+$('#photoIn').onchange = async e => { for (const f of e.target.files) { try { await upload(await MW.loadImg(URL.createObjectURL(f))); } catch (x) {} } e.target.value = ''; $('#gName').value = ''; poll(); };
+$('#camBtn').onclick = async () => {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; $('#vid').hidden = true; $('#snapBtn').hidden = true; $('#camBtn').textContent = 'Start camera'; return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 1280, height: 1280 } }); const v = $('#vid'); v.srcObject = stream; v.hidden = false; await v.play(); $('#snapBtn').hidden = false; $('#camBtn').textContent = 'Stop camera'; }
+  catch (e) { toast('Camera not available — use Upload instead'); }
+};
+$('#snapBtn').onclick = () => {
+  const el = $('#count'); let n = 3; el.style.display = 'grid'; el.textContent = n;
+  const iv = setInterval(async () => {
+    if (--n > 0) { el.textContent = n; return; } clearInterval(iv); el.style.display = 'none';
+    const v = $('#vid'), s = Math.min(v.videoWidth, v.videoHeight), c = MW.cv(s, s), x = c.getContext('2d');
+    x.translate(s, 0); x.scale(-1, 1); x.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, s, s);
+    await upload(c); $('#gName').value = ''; poll();
+  }, 1000);
+};
+
+/* ---------- tiles table ---------- */
+async function renderTable() {
+  const list = [...cells].sort((a, b) => b.t - a.t);
+  $('#tilesInfo').textContent = `${cells.length} of ${N()} spots filled`;
+  if (!list.length) { $('#tbody').innerHTML = '<tr><td colspan="6" class="note">No tiles yet.</td></tr>'; return; }
+  const rows = await Promise.all(list.map(async cl => ({ cl, c: await tileCanvas(cl, 96) })));
+  $('#tbody').innerHTML = rows.map(({ cl }) => `<tr><td data-c="${cl.i}"></td><td><b>${esc(MW.label(cl.i, ev.cols))}</b></td><td>${esc(cl.n) || '—'}</td><td>${cl.f ? 'Colour fill' : cl.by === 'booth' ? 'Booth' : 'Guest phone'}</td><td>${new Date(cl.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${cl.p ? '' : ' · <b style="color:var(--acc)">not printed</b>'}</td><td><button class="ghost" data-p="${cl.i}">Print</button> <button class="ghost" data-x="${cl.i}">Free spot</button></td></tr>`).join('');
+  rows.forEach(({ cl, c }) => $(`td[data-c="${cl.i}"]`).appendChild(c));
+}
+$('#tbody').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p) printTiles([+b.dataset.p]);
+  if (b.dataset.x && confirm('Free this spot? The photo is removed.')) { await MW.api(`/api/events/${ev.id}/cells/${b.dataset.x}`, { method: 'DELETE' }); await poll(); renderTable(); }
+};
+$('#fillBtn').onclick = async () => { const n = N() - cells.length; if (!n || !confirm(`Create ${n} plain colour tiles for the empty spots? They'll appear in Tiles to print.`)) return; await MW.api(`/api/events/${ev.id}/fill`, { method: 'POST' }); await poll(); renderTable(); };
+$('#finalDl').onclick = async () => {
+  const cell = Math.min(240, Math.floor(9000 / Math.max(ev.cols, ev.rows))), c = MW.cv(cell * ev.cols, cell * ev.rows), x = c.getContext('2d');
+  x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); toast('Building mosaic…');
+  for (const cl of cells) x.drawImage(await tileCanvas(cl, cell), (cl.i % ev.cols) * cell, Math.floor(cl.i / ev.cols) * cell, cell, cell);
+  c.toBlob(b => dl(URL.createObjectURL(b), (ev.name || 'mosaic') + '-final.jpg'), 'image/jpeg', .92);
+};
+
+start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add your photo</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14111a);--ink:light-dark(#1b1622,#f2eef7);--mute:light-dark(#6b6475,#a39cae);--line:light-dark(#e6e1ec,#2c2636);--panel:light-dark(#f6f3f9,#1d1925);--acc:#c8235f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.hero{position:relative;padding:36px 20px 28px;text-align:center;color:#fff;background:#1b1622;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45}
+.hero>*{position:relative}
+.hero small{opacity:.85}
+h1{font-size:30px;line-height:1.1;margin:6px 0 4px;text-wrap:balance}
+main{max-width:480px;margin:auto;padding:20px}
+.btn{font:inherit;width:100%;min-height:54px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:12px}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.5}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+label{font-size:14px;color:var(--mute);display:block;margin-top:14px}
+.prev{width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block;background:var(--panel)}
+.spot{font-size:96px;font-weight:800;line-height:1;color:var(--acc);letter-spacing:-.03em;text-align:center}
+.center{text-align:center}.mute{color:var(--mute)}
+canvas{width:100%;border-radius:10px;display:block;margin-top:14px}
+.err{background:#fde7ee;color:#8a1238;padding:12px 14px;border-radius:12px;margin-top:12px}
+.tile{width:60%;margin:14px auto 0;border-radius:12px;display:block}
+</style>
+</head>
+<body>
+<div class="hero"><img id="heroImg" alt="" hidden><small>Photo mosaic</small><h1 id="evName">Loading…</h1><div>Your photo becomes one piece of the big picture</div></div>
+<main>
+ <div id="step1" hidden>
+  <img class="prev" id="prev" alt="" hidden>
+  <label class="btn" id="pickLbl">Take or choose a photo<input type="file" id="pick" accept="image/*" hidden></label>
+  <label>Your name or a short message (optional)<input type="text" id="name" maxlength="60" placeholder="e.g. Aunty Bisi ❤"></label>
+  <button class="btn" id="send" disabled>Add my photo to the mosaic</button>
+  <div class="err" id="err" hidden></div>
+ </div>
+ <div id="step2" hidden>
+  <p class="center mute" style="margin:0">Your spot on the board</p>
+  <div class="spot" id="spot"></div>
+  <p class="center" id="words" style="margin:4px 0 0;font-weight:600"></p>
+  <img class="tile" id="tile" alt="Your tile">
+  <p class="center">Collect your printed tile at the booth and stick it on spot <b id="spot2"></b>.</p>
+  <canvas id="mini"></canvas>
+  <button class="btn ghost" id="again">Add another photo</button>
+  <a class="btn ghost" id="wallLink" style="text-decoration:none">Watch the mosaic grow</a>
+ </div>
+ <div id="closed" class="center" hidden><p id="closedMsg"></p></div>
+</main>
+<script src="/common.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const id = location.pathname.split('/').pop();
+let meta = null, photo = null;
+const err = t => { $('#err').hidden = !t; $('#err').textContent = t || ''; };
+async function init() {
+  try { meta = await MW.api('/api/events/' + id); } catch (e) { $('#evName').textContent = 'Event not found'; $('#closed').hidden = false; $('#closedMsg').textContent = 'Please check the QR code or link.'; return; }
+  $('#evName').textContent = meta.name; document.title = meta.name + ' · Add your photo';
+  $('#heroImg').src = '/api/events/' + id + '/target?v=' + meta.v; $('#heroImg').hidden = false;
+  $('#wallLink').href = '/w/' + id;
+  if (!meta.open) { $('#closed').hidden = false; $('#closedMsg').textContent = 'Photo uploads are closed for this event. Thank you!'; return; }
+  $('#step1').hidden = false;
+}
+$('#pick').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; err('');
+  try { const im = await MW.loadImg(URL.createObjectURL(f)); photo = MW.prep(im); $('#prev').src = photo.img; $('#prev').hidden = false; $('#pickLbl').firstChild.textContent = 'Choose a different photo'; $('#send').disabled = false; }
+  catch (x) { err('That photo could not be opened. Try another one.'); }
+};
+$('#send').onclick = async () => {
+  if (!photo) return; $('#send').disabled = true; $('#send').textContent = 'Adding…'; err('');
+  try {
+    const r = await MW.api('/api/events/' + id + '/photos', { method: 'POST', body: JSON.stringify({ img: photo.img, mean: photo.mean, name: $('#name').value.trim() }) });
+    $('#spot').textContent = r.label; $('#spot2').textContent = r.label; $('#words').textContent = MW.words(r.i, meta.cols);
+    const im = await MW.loadImg(photo.img); $('#tile').src = MW.tint(im, r.m, r.color, meta.shift, meta.tint).toDataURL('image/jpeg', .9);
+    const cells = await MW.api('/api/events/' + id + '/cells');
+    MW.miniMap($('#mini'), meta, new Set(cells.cells.map(c => c.i)), r.i);
+    $('#step1').hidden = true; $('#step2').hidden = false; window.scrollTo(0, 0);
+  } catch (x) { err(x.message); }
+  $('#send').disabled = false; $('#send').textContent = 'Add my photo to the mosaic';
+};
+$('#again').onclick = () => { photo = null; $('#prev').hidden = true; $('#send').disabled = true; $('#pick').value = ''; $('#pickLbl').firstChild.textContent = 'Take or choose a photo'; $('#step2').hidden = true; $('#step1').hidden = false; };
+init();
+}
+</script>
+</body>
+</html>
