@@ -17,8 +17,8 @@ const MW = (() => {
     const s = Math.max(w / iw, h / ih), sw = w / s, sh = h / s; x.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, h);
   }
   function rowName(r) { let s = ''; r++; while (r > 0) { const m = (r - 1) % 26; s = String.fromCharCode(65 + m) + s; r = Math.floor((r - 1) / 26); } return s; }
-  const label = (i, cols) => rowName(Math.floor(i / cols)) + (i % cols + 1);
-  const words = (i, cols) => `Row ${rowName(Math.floor(i / cols))}, column ${i % cols + 1}`;
+  const label = (i, cols, style) => style === 'rc' ? `R${Math.floor(i / cols) + 1}/C${i % cols + 1}` : rowName(Math.floor(i / cols)) + (i % cols + 1);
+  const words = (i, cols, style) => `Row ${style === 'rc' ? Math.floor(i / cols) + 1 : rowName(Math.floor(i / cols))}, column ${i % cols + 1}`;
 
   // Square-crop a photo to TILE px; return jpeg + mean colour
   function prep(img) {

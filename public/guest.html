@@ -20,7 +20,7 @@ main{max-width:480px;margin:auto;padding:20px}
 input[type=text]{font:inherit;font-size:16px;width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
 label{font-size:14px;color:var(--mute);display:block;margin-top:14px}
 .prev{width:100%;aspect-ratio:1;border-radius:16px;object-fit:cover;display:block;background:var(--panel)}
-.spot{font-size:96px;font-weight:800;line-height:1;color:var(--acc);letter-spacing:-.03em;text-align:center}
+.spot{font-size:clamp(56px,22vw,96px);font-weight:800;line-height:1;color:var(--acc);letter-spacing:-.03em;text-align:center}
 .center{text-align:center}.mute{color:var(--mute)}
 canvas{width:100%;border-radius:10px;display:block;margin-top:14px}
 .err{background:#fde7ee;color:#8a1238;padding:12px 14px;border-radius:12px;margin-top:12px}
@@ -73,7 +73,7 @@ $('#send').onclick = async () => {
   if (!photo) return; $('#send').disabled = true; $('#send').textContent = 'Adding…'; err('');
   try {
     const r = await MW.api('/api/events/' + id + '/photos', { method: 'POST', body: JSON.stringify({ img: photo.img, mean: photo.mean, name: $('#name').value.trim() }) });
-    $('#spot').textContent = r.label; $('#spot2').textContent = r.label; $('#words').textContent = MW.words(r.i, meta.cols);
+    $('#spot').textContent = r.label; $('#spot2').textContent = r.label; $('#words').textContent = MW.words(r.i, meta.cols, meta.labels);
     const im = await MW.loadImg(photo.img); $('#tile').src = MW.tint(im, r.m, r.color, meta.shift, meta.tint).toDataURL('image/jpeg', .9);
     const cells = await MW.api('/api/events/' + id + '/cells');
     MW.miniMap($('#mini'), meta, new Set(cells.cells.map(c => c.i)), r.i);
