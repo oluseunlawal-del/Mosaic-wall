@@ -74,7 +74,8 @@ $('#send').onclick = async () => {
   try {
     const r = await MW.api('/api/events/' + id + '/photos', { method: 'POST', body: JSON.stringify({ img: photo.img, mean: photo.mean, name: $('#name').value.trim() }) });
     $('#spot').textContent = r.label; $('#spot2').textContent = r.label; $('#words').textContent = MW.words(r.i, meta.cols, meta.labels);
-    const im = await MW.loadImg(photo.img); $('#tile').src = MW.tint(im, r.m, r.color, meta.shift, meta.tint).toDataURL('image/jpeg', .9);
+    const im = await MW.loadImg(photo.img), tg = await MW.loadImg('/api/events/' + id + '/target?v=' + meta.v).catch(() => null);
+    $('#tile').src = MW.tint(im, r.m, r.color, meta.shift, meta.tint, MW.TILE, tg ? MW.patch(tg, r.i, meta.cols, meta.rows) : null).toDataURL('image/jpeg', .9);
     const cells = await MW.api('/api/events/' + id + '/cells');
     MW.miniMap($('#mini'), meta, new Set(cells.cells.map(c => c.i)), r.i);
     $('#step1').hidden = true; $('#step2').hidden = false; window.scrollTo(0, 0);

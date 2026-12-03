@@ -27,14 +27,24 @@ const MW = (() => {
     for (let j = 0; j < p.length; j += 4) { m[0] += p[j]; m[1] += p[j + 1]; m[2] += p[j + 2]; }
     const n = TILE * TILE; return { img: c.toDataURL('image/jpeg', .88), mean: m.map(v => v / n) };
   }
-  // Colour-shift a raw tile towards its spot colour
-  function tint(img, mean, t, shift, amt, size = TILE) {
+  // The slice of the main picture that sits under grid cell i (same crop as cellColors)
+  function patch(target, i, cols, rows, size = TILE) {
+    const iw = target.naturalWidth || target.width, ih = target.naturalHeight || target.height;
+    const s = Math.max(cols / iw, rows / ih), sw = cols / s, sh = rows / s, cw = sw / cols, ch = sh / rows;
+    const c = cv(size, size); c.getContext('2d').drawImage(target, (iw - sw) / 2 + (i % cols) * cw, (ih - sh) / 2 + Math.floor(i / cols) * ch, cw, ch, 0, 0, size, size);
+    return c;
+  }
+  // Blend a guest photo with its spot: shift its colours towards the spot colour,
+  // then overlay the matching slice of the main picture so the big image stays sharp.
+  // With no photo (colour-fill tile) the slice of the main picture is used on its own.
+  function tint(img, mean, t, shift, amt, size = TILE, tp = null) {
     const c = cv(size, size), x = c.getContext('2d');
-    if (!img) { x.fillStyle = `rgb(${t})`; x.fillRect(0, 0, size, size); return c; }
-    x.drawImage(img, 0, 0, size, size);
+    const P = tp ? tp.getContext('2d').getImageData(0, 0, size, size).data : null;
+    if (!img) { if (tp) x.drawImage(tp, 0, 0); else { x.fillStyle = `rgb(${t})`; x.fillRect(0, 0, size, size); } return c; }
+    cover(x, img, size, size);
     const d = x.getImageData(0, 0, size, size), p = d.data;
     for (let j = 0; j < p.length; j += 4) for (let k = 0; k < 3; k++) {
-      let v = p[j + k] + (t[k] - mean[k]) * shift; v = v * (1 - amt) + t[k] * amt; p[j + k] = v < 0 ? 0 : v > 255 ? 255 : v;
+      let v = p[j + k] + (t[k] - mean[k]) * shift; v = v * (1 - amt) + (P ? P[j + k] : t[k]) * amt; p[j + k] = v < 0 ? 0 : v > 255 ? 255 : v;
     }
     x.putImageData(d, 0, 0); return c;
   }
@@ -69,5 +79,5 @@ const MW = (() => {
     qrLib = qrLib || new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     qrLib.then(draw, () => { el.textContent = text; });
   }
-  return { TILE, esc, api, key, cv, loadImg, cover, rowName, label, words, prep, tint, cellColors, miniMap, qr };
+  return { TILE, esc, api, key, cv, loadImg, cover, rowName, label, words, prep, tint, patch, cellColors, miniMap, qr };
 })();

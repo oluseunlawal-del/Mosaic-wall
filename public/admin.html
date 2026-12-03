@@ -89,18 +89,18 @@ td canvas{width:48px;height:48px;border-radius:6px}
     <label>Rows<input type="number" id="rows" min="4" max="100" value="20"></label>
     <label>Tile size (mm)<input type="number" id="mm" min="10" max="200" value="50"></label>
    </div>
-   <label>Colour match strength: <span id="shiftV"></span><input type="range" id="shift" min="0" max="1" step="0.05" value="0.6"></label>
-   <label>Tint overlay: <span id="tintV"></span><input type="range" id="tint" min="0" max="0.8" step="0.05" value="0.35"></label>
+   <label>Colour match strength: <span id="shiftV"></span><input type="range" id="shift" min="0" max="1" step="0.05" value="0.8"></label>
+   <label>Tint overlay: <span id="tintV"></span><input type="range" id="tint" min="0" max="0.8" step="0.05" value="0.5"></label>
    <div class="fields">
-    <label>Board style<select id="board"><option value="dark">Black board, white labels</option><option value="faint">Faint picture under labels</option></select></label>
+    <label>Board style<select id="board"><option value="faint">Faint picture under labels (keepsake)</option><option value="dark">Black board, white labels</option></select></label>
     <label>Spot labels<select id="labels"><option value="grid">Letter + number (G15)</option><option value="rc">Row / column (R7/C15)</option></select></label>
    </div>
    <label class="row" style="color:var(--ink)"><input type="checkbox" id="open" checked> Accept guest uploads</label>
    <p class="note" id="sizeInfo"></p>
-   <div class="row"><button id="saveEv">Save event</button><button class="ghost" id="keyDl">Download board key</button><button class="ghost" id="keyPrint">Print board key</button></div>
+   <div class="row"><button id="saveEv">Save event</button><button class="ghost" id="keyDl">Download board print file</button><button class="ghost" id="keyPrint">Print board key</button></div>
    <div class="row"><button class="ghost" id="delEv">Delete event</button></div>
   </div>
-  <div class="card"><canvas id="preview" width="600" height="400"></canvas><p class="note">Higher strength = the finished wall looks more like the main picture; lower = guests' faces show more.</p></div>
+  <div class="card"><canvas id="preview" width="600" height="400"></canvas><p class="note">Tint overlay blends the main picture into every tile — about 50% gives a clear big picture while guests' faces still show. Colour match pulls each photo towards its spot's colour.</p></div>
  </div>
 </div>
 
@@ -171,7 +171,7 @@ async function list() {
 }
 $('#evs').onclick = e => { const b = e.target.closest('.ev'); if (b) openEvent(b.dataset.id); };
 $('#home').onclick = () => MW.key() && list();
-$('#newEv').onclick = () => { ev = { id: null, name: '', cols: 30, rows: 20, mm: 50, shift: .6, tint: .35, open: true, board: 'dark', labels: 'grid', colors: [] }; tImg = null; newTarget = null; colors = null; cells = []; fillForm(); drawPreview(); show('vSetup'); };
+$('#newEv').onclick = () => { ev = { id: null, name: '', cols: 30, rows: 20, mm: 50, shift: .8, tint: .5, open: true, board: 'faint', labels: 'grid', colors: [] }; tImg = null; newTarget = null; colors = null; cells = []; fillForm(); drawPreview(); show('vSetup'); };
 
 async function openEvent(id) {
   ev = await MW.api('/api/events/' + id); location.hash = id; newTarget = null; colors = ev.colors; tileCache.clear(); lastSeen = 0;
@@ -183,7 +183,7 @@ $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b || !ev 
 
 /* ---------- setup ---------- */
 function fillForm() {
-  $('#evName').value = ev.name; $('#cols').value = ev.cols; $('#rows').value = ev.rows; $('#mm').value = ev.mm; $('#shift').value = ev.shift; $('#tint').value = ev.tint; $('#open').checked = ev.open; $('#board').value = ev.board || 'dark'; $('#labels').value = ev.labels || 'grid';
+  $('#evName').value = ev.name; $('#cols').value = ev.cols; $('#rows').value = ev.rows; $('#mm').value = ev.mm; $('#shift').value = ev.shift; $('#tint').value = ev.tint; $('#open').checked = ev.open; $('#board').value = ev.board || 'faint'; $('#labels').value = ev.labels || 'grid';
   $('#setupTitle').textContent = ev.id ? 'Event setup' : 'New event'; $('#delEv').hidden = !ev.id; formInfo();
 }
 function formInfo() {
@@ -218,20 +218,20 @@ $('#saveEv').onclick = async () => {
   $('#saveEv').disabled = false;
 };
 $('#delEv').onclick = async () => { if (!confirm(`Delete “${ev.name}” and all its photos? This cannot be undone.`)) return; await MW.api('/api/events/' + ev.id, { method: 'DELETE' }); list(); };
-function keyCanvas() {
-  const cols = +$('#cols').value, rows = +$('#rows').value, dark = $('#board').value === 'dark', p = 70, c = MW.cv(cols * p, rows * p), x = c.getContext('2d');
+function keyCanvas(hi) {
+  const cols = +$('#cols').value, rows = +$('#rows').value, dark = $('#board').value === 'dark', p = hi ? Math.max(70, Math.min(Math.round(+$('#mm').value / 25.4 * 150), Math.floor(14000 / Math.max(cols, rows)))) : 70, c = MW.cv(cols * p, rows * p), x = c.getContext('2d');
   x.fillStyle = dark ? '#111' : '#fff'; x.fillRect(0, 0, c.width, c.height);
-  if (!dark) { x.globalAlpha = .3; MW.cover(x, tImg, c.width, c.height); x.globalAlpha = 1; }
-  x.strokeStyle = dark ? '#555' : '#333'; x.lineWidth = 1.5; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (!dark) { x.globalAlpha = .45; MW.cover(x, tImg, c.width, c.height); x.globalAlpha = 1; }
+  x.strokeStyle = dark ? '#555' : 'rgba(0,0,0,.35)'; x.lineWidth = Math.max(1.5, p / 50); x.textAlign = 'center'; x.textBaseline = 'middle';
   for (let i = 0; i < cols * rows; i++) {
     const q = i % cols, r = Math.floor(i / cols), t = MW.label(i, cols, $('#labels').value);
-    x.font = `bold ${t.length > 5 ? 15 : 20}px system-ui`; x.strokeRect(q * p, r * p, p, p);
-    if (!dark) { x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(q * p + 6, r * p + p / 2 - 13, p - 12, 26); }
+    x.font = `bold ${Math.round(p * (t.length > 5 ? .21 : .28))}px system-ui`; x.strokeRect(q * p, r * p, p, p);
+    if (!dark) { x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(q * p + p * .1, r * p + p * .32, p * .8, p * .36); }
     x.fillStyle = dark ? '#fff' : '#111'; x.fillText(t, q * p + p / 2, r * p + p / 2);
   }
   return c;
 }
-$('#keyDl').onclick = () => keyCanvas().toBlob(b => dl(URL.createObjectURL(b), 'board-key.png'));
+$('#keyDl').onclick = () => { toast('Building print file…'); setTimeout(() => keyCanvas(true).toBlob(b => dl(URL.createObjectURL(b), (($('#evName').value || 'board').replace(/[^\w-]+/g, '-')) + `-board-${(+$('#cols').value * +$('#mm').value / 10).toFixed(0)}x${(+$('#rows').value * +$('#mm').value / 10).toFixed(0)}cm.jpg`), 'image/jpeg', .92), 50); };
 $('#keyPrint').onclick = () => { $('#printArea').innerHTML = `<img src="${keyCanvas().toDataURL('image/png')}" style="width:100%">`; setTimeout(() => window.print(), 100); };
 
 /* ---------- share ---------- */
@@ -253,7 +253,7 @@ function startPoll() { stopPoll(); poll(); pollT = setInterval(poll, 3000); }
 async function tileCanvas(cl, size) {
   const k = cl.i + ':' + cl.t + ':' + size; if (tileCache.has(k)) return tileCache.get(k);
   const im = cl.f ? null : await MW.loadImg(`/api/events/${ev.id}/tiles/${cl.i}?t=${cl.t}`).catch(() => null);
-  const c = MW.tint(im, cl.m, ev.colors[cl.i], ev.shift, ev.tint, size); tileCache.set(k, c); return c;
+  const c = MW.tint(im, cl.m, ev.colors[cl.i], ev.shift, ev.tint, size, tImg ? MW.patch(tImg, cl.i, ev.cols, ev.rows, size) : null); tileCache.set(k, c); return c;
 }
 async function poll() {
   if (!ev || !ev.id) return;
@@ -343,7 +343,7 @@ async function timelapse() {
   const W = 1280, cell = Math.floor(Math.min(W / ev.cols, 720 / ev.rows)), c = MW.cv(cell * ev.cols + (cell * ev.cols) % 2, cell * ev.rows + (cell * ev.rows) % 2), x = c.getContext('2d');
   $('#tlBtn').disabled = true; $('#tlBtn').textContent = 'Preparing tiles…';
   const tiles = []; for (const cl of order) tiles.push([cl, await tileCanvas(cl, Math.max(cell, 32))]);
-  const dark = (ev.board || 'dark') === 'dark';
+  const dark = (ev.board || 'faint') === 'dark';
   const bg = () => { x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); if (!dark && tImg) { x.globalAlpha = .25; MW.cover(x, tImg, cell * ev.cols, cell * ev.rows); x.globalAlpha = 1; } };
   const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || 'video/webm';
   const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 6e6 }), chunks = [];

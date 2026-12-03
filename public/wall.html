@@ -60,7 +60,7 @@ async function poll() {
     seen.add(cl.i); const have = tiles.get(cl.i);
     if (have && have.t === cl.t) continue;
     let im = null; if (!cl.f) im = await MW.loadImg('/api/events/' + id + '/tiles/' + cl.i + '?t=' + cl.t).catch(() => null);
-    tiles.set(cl.i, { t: cl.t, canvas: MW.tint(im, cl.m, meta.colors[cl.i], meta.shift, meta.tint, Math.min(240, cell * 2)) });
+    tiles.set(cl.i, { t: cl.t, canvas: (() => { const z = Math.min(240, cell * 2); return MW.tint(im, cl.m, meta.colors[cl.i], meta.shift, meta.tint, z, target ? MW.patch(target, cl.i, meta.cols, meta.rows, z) : null); })() });
     if (!first) fresh.set(cl.i, performance.now());
   }
   first = false;

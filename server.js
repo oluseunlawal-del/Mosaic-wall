@@ -65,7 +65,7 @@ const clampInt = (v, lo, hi, d) => { v = parseInt(v, 10); return Number.isFinite
 const clampNum = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 function rowName(r) { let s = ''; r++; while (r > 0) { const m = (r - 1) % 26; s = String.fromCharCode(65 + m) + s; r = Math.floor((r - 1) / 26); } return s; }
 const label = (i, cols, style) => style === 'rc' ? `R${Math.floor(i / cols) + 1}/C${i % cols + 1}` : rowName(Math.floor(i / cols)) + (i % cols + 1);
-function publicMeta(m) { const { id, name, cols, rows, mm, shift, tint, colors, open, v, board, labels } = m; return { id, name, cols, rows, mm, shift, tint, colors, open, v, board: board || 'dark', labels: labels || 'grid' }; }
+function publicMeta(m) { const { id, name, cols, rows, mm, shift, tint, colors, open, v, board, labels } = m; return { id, name, cols, rows, mm, shift, tint, colors, open, v, board: board || 'faint', labels: labels || 'grid' }; }
 function publicCells(cells) { return cells.map((c, i) => c ? { i, n: c.name, t: c.t, p: c.printed, m: c.m, f: c.fill || false, by: c.by } : null).filter(Boolean); }
 
 // simple per-IP rate limit for guest uploads
@@ -117,8 +117,8 @@ async function handle(req, res) {
         id, created: old ? old.meta.created : Date.now(),
         name: String(b.name || 'Untitled event').slice(0, 120),
         cols, rows, mm: clampInt(b.mm, 10, 200, 50),
-        shift: clampNum(b.shift, 0, 1, .6), tint: clampNum(b.tint, 0, .9, .35),
-        open: b.open !== false, board: b.board === 'faint' ? 'faint' : 'dark', labels: b.labels === 'rc' ? 'rc' : 'grid', colors: colors || (old ? old.meta.colors : []), v: (old ? old.meta.v || 0 : 0)
+        shift: clampNum(b.shift, 0, 1, .8), tint: clampNum(b.tint, 0, .9, .5),
+        open: b.open !== false, board: b.board === 'dark' ? 'dark' : 'faint', labels: b.labels === 'rc' ? 'rc' : 'grid', colors: colors || (old ? old.meta.colors : []), v: (old ? old.meta.v || 0 : 0)
       };
       let cells = old ? old.cells : Array(cols * rows).fill(null);
       const tgt = b.target ? jpegFromDataURL(b.target) : null;
