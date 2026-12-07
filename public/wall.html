@@ -45,7 +45,7 @@ let fresh = new Map(), first = true; // i -> time first seen
 const c = $('#c'), x = c.getContext('2d');
 async function init() {
   meta = await MW.api('/api/events/' + id);
-  $('#title').textContent = meta.name; document.title = meta.name + ' · Live mosaic';
+  $('#title').textContent = meta.name; document.title = meta.name + ' · PieceTogether';
   MW.qr($('#qr'), location.origin + '/e/' + id, 200);
   target = await MW.loadImg('/api/events/' + id + '/target?v=' + meta.v).catch(() => null);
   cell = Math.max(6, Math.floor(1800 / Math.max(meta.cols, meta.rows))); c.width = cell * meta.cols; c.height = cell * meta.rows;

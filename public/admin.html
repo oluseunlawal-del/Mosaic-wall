@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mosaic Wall Studio</title>
+<title>PieceTogether Studio</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14111a);--ink:light-dark(#1b1622,#f2eef7);--mute:light-dark(#6b6475,#a39cae);--line:light-dark(#e6e1ec,#2c2636);--panel:light-dark(#f6f3f9,#1d1925);--acc:#c8235f}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -19,7 +19,7 @@ button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-ra
 button.ghost,.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input[type=number],input[type=text],input[type=password],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=number],input[type=text],input[type=password],input[type=date],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 input[type=range]{width:100%;accent-color:var(--acc)}
 label{display:block;font-size:14px;color:var(--mute)}label>input{margin-top:4px}
 .grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
@@ -60,7 +60,8 @@ td canvas{width:48px;height:48px;border-radius:6px}
 </head>
 <body>
 <header>
- <h1 id="home">Mosaic Wall <b>Studio</b></h1>
+ <h1 id="home">Piece<b>Together</b> Studio</h1>
+ <button class="ghost" id="signOut" hidden style="order:3">Sign out</button>
  <nav id="tabs" hidden>
   <button data-t="setup">Setup</button><button data-t="share">QR &amp; links</button><button data-t="booth" class="on">Booth</button><button data-t="tiles">Tiles</button>
  </nav>
@@ -73,8 +74,28 @@ td canvas{width:48px;height:48px;border-radius:6px}
 </div>
 
 <div class="view" id="vList">
- <div class="row" style="justify-content:space-between;margin:0 0 16px"><h2 style="margin:0">Your events</h2><button id="newEv">New event</button></div>
+ <div class="row" style="justify-content:space-between;margin:0 0 16px"><h2 style="margin:0" id="listTitle">Your events</h2><div class="row" style="margin:0"><button class="ghost" id="goMoney">Statements</button><button class="ghost" id="goPartners" hidden>Partners</button><button id="newEv">New event</button></div></div>
  <div class="evs" id="evs"></div>
+</div>
+
+<div class="view" id="vPartners">
+ <div class="row" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Partners</h2><button class="ghost" id="backP">Back to events</button></div>
+ <p class="sub">Each partner gets their own sign-in key and sees only their own events. Their share is worked out on the price minus direct costs.</p>
+ <div class="card" style="margin-bottom:18px">
+  <div class="fields"><label>Name<input type="text" id="pName" maxlength="80" placeholder="e.g. Tunde Lawal"></label><label>Region<input type="text" id="pRegion" maxlength="80" placeholder="e.g. Manchester"></label><label>Partner share %<input type="number" id="pSplit" min="0" max="100" value="50"></label></div>
+  <div class="row"><button id="addP">Add partner</button></div>
+  <div class="note" id="newKeyBox" hidden></div>
+ </div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Partner</th><th>Region</th><th>Share</th><th>Status</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+</div>
+
+<div class="view" id="vMoney">
+ <div class="row" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">Monthly statement</h2><button class="ghost" id="backM">Back to events</button></div>
+ <p class="sub" id="moneySub">Events dated in the chosen month. Net = price − direct costs; the partner share is their % of net.</p>
+ <div class="row" style="margin:0 0 14px"><label style="color:var(--ink)">Month <input type="month" id="mMonth" style="font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--bg);color:var(--ink)"></label><button class="ghost" id="csvBtn">Download CSV</button></div>
+ <div class="fields" id="mStats" style="margin-top:0"></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Event</th><th>Run by</th><th style="text-align:right">Price</th><th style="text-align:right">Costs</th><th style="text-align:right">Net</th><th style="text-align:right">Partner</th><th style="text-align:right">Cyberdyne</th></tr></thead><tbody id="mBody"></tbody></table></div>
+ <div id="mByPartner" style="margin-top:18px"></div>
 </div>
 
 <div class="view" id="vSetup">
@@ -83,6 +104,12 @@ td canvas{width:48px;height:48px;border-radius:6px}
  <div class="grid">
   <div class="card">
    <label>Event name<input type="text" id="evName" maxlength="120" placeholder="e.g. Tolu &amp; David's Wedding"></label>
+   <div class="fields">
+    <label>Event date<input type="date" id="evDate"></label>
+    <label>Price (£)<input type="number" id="evPrice" min="0" step="5" value="595"></label>
+    <label>Direct costs (£)<input type="number" id="evCosts" min="0" step="5" value="100"></label>
+    <label id="evPartnerL">Run by<select id="evPartner"><option value="">Cyberdyne (you)</option></select></label>
+   </div>
    <div class="row"><label class="btn">Choose main picture<input type="file" id="targetIn" accept="image/*" hidden></label><span class="note" id="tNote"></span></div>
    <div class="fields">
     <label>Columns<input type="number" id="cols" min="4" max="100" value="30"></label>
@@ -160,18 +187,23 @@ const N = () => ev.cols * ev.rows;
 
 /* ---------- login & list ---------- */
 $('#loginF').onsubmit = async e => { e.preventDefault(); try { localStorage.setItem('mw-key', $('#keyIn').value); } catch (x) {} start(); };
+let ROLE = null, PARTNERS = [];
+const gbp = n => '£' + (Math.round(n * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 async function start() {
-  try { await MW.api('/api/login', { method: 'POST' }); } catch (e) { show('vLogin'); $('#loginErr').textContent = MW.key() ? 'That key is not right.' : ''; return; }
+  try { const r = await MW.api('/api/login', { method: 'POST' }); ROLE = r.role; $('#listTitle').textContent = r.role === 'owner' ? 'All events' : r.name + "'s events"; } catch (e) { show('vLogin'); $('#loginErr').textContent = MW.key() ? 'That key is not right.' : ''; return; }
+  $('#signOut').hidden = false; $('#goPartners').hidden = ROLE !== 'owner'; $('#evPartnerL').hidden = ROLE !== 'owner';
+  try { PARTNERS = await MW.api('/api/partners'); } catch (e) { PARTNERS = []; }
+  fillPartnerSelect();
   const want = location.hash.slice(1); if (want) { try { return openEvent(want); } catch (e) {} } list();
 }
 async function list() {
   stopPoll(); ev = null; location.hash = ''; show('vList');
   const evs = await MW.api('/api/events');
-  $('#evs').innerHTML = evs.length ? evs.map(e => `<button class="ev" data-id="${esc(e.id)}"><img src="/api/events/${esc(e.id)}/target?v=${e.v}" alt=""><div><b>${esc(e.name)}</b><br><span class="note">${e.filled} / ${e.cols * e.rows} tiles${e.open ? '' : ' · closed'}</span></div></button>`).join('') : '<p class="note">No events yet. Create your first one.</p>';
+  $('#evs').innerHTML = evs.length ? evs.map(e => `<button class="ev" data-id="${esc(e.id)}"><img src="/api/events/${esc(e.id)}/target?v=${e.v}" alt=""><div><b>${esc(e.name)}</b><br><span class="note">${e.date ? esc(new Date(e.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + ' · ' : ''}${e.price ? gbp(e.price) + ' · ' : ''}${e.filled} / ${e.cols * e.rows} tiles${e.open ? '' : ' · closed'}${ROLE === 'owner' ? '<br>' + esc(e.partnerName || 'Run by you') : ''}</span></div></button>`).join('') : '<p class="note">No events yet. Create your first one.</p>';
 }
 $('#evs').onclick = e => { const b = e.target.closest('.ev'); if (b) openEvent(b.dataset.id); };
 $('#home').onclick = () => MW.key() && list();
-$('#newEv').onclick = () => { ev = { id: null, name: '', cols: 30, rows: 20, mm: 50, shift: .8, tint: .5, open: true, board: 'faint', labels: 'grid', colors: [] }; tImg = null; newTarget = null; colors = null; cells = []; fillForm(); drawPreview(); show('vSetup'); };
+$('#newEv').onclick = () => { ev = { id: null, name: '', date: '', price: 595, costs: 100, partner: null, cols: 30, rows: 20, mm: 50, shift: .8, tint: .5, open: true, board: 'faint', labels: 'grid', colors: [] }; tImg = null; newTarget = null; colors = null; cells = []; fillForm(); drawPreview(); show('vSetup'); };
 
 async function openEvent(id) {
   ev = await MW.api('/api/events/' + id); location.hash = id; newTarget = null; colors = ev.colors; tileCache.clear(); lastSeen = 0;
@@ -183,7 +215,7 @@ $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b || !ev 
 
 /* ---------- setup ---------- */
 function fillForm() {
-  $('#evName').value = ev.name; $('#cols').value = ev.cols; $('#rows').value = ev.rows; $('#mm').value = ev.mm; $('#shift').value = ev.shift; $('#tint').value = ev.tint; $('#open').checked = ev.open; $('#board').value = ev.board || 'faint'; $('#labels').value = ev.labels || 'grid';
+  $('#evName').value = ev.name; $('#evDate').value = ev.date || ''; $('#evPrice').value = ev.price ?? 0; $('#evCosts').value = ev.costs ?? 0; $('#evPartner').value = ev.partner || ''; $('#cols').value = ev.cols; $('#rows').value = ev.rows; $('#mm').value = ev.mm; $('#shift').value = ev.shift; $('#tint').value = ev.tint; $('#open').checked = ev.open; $('#board').value = ev.board || 'faint'; $('#labels').value = ev.labels || 'grid';
   $('#setupTitle').textContent = ev.id ? 'Event setup' : 'New event'; $('#delEv').hidden = !ev.id; formInfo();
 }
 function formInfo() {
@@ -203,12 +235,12 @@ function drawPreview() {
 $('#targetIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; const im = await MW.loadImg(URL.createObjectURL(f));
   const w = Math.min(1800, im.naturalWidth), c = MW.cv(w, Math.round(w * im.naturalHeight / im.naturalWidth)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  newTarget = c.toDataURL('image/jpeg', .9); tImg = await MW.loadImg(newTarget); drawPreview(); formInfo();
+  newTarget = c.toDataURL('image/jpeg', .9); tImg = await MW.loadImg(newTarget); drawPreview(); formInfo(); e.target.value = '';
 };
 ['cols', 'rows', 'mm', 'shift', 'tint'].forEach(k => $('#' + k).oninput = () => { formInfo(); if (k === 'cols' || k === 'rows') drawPreview(); });
 $('#saveEv').onclick = async () => {
   if (!tImg) return toast('Choose the main picture first');
-  const body = { id: ev.id, name: $('#evName').value.trim() || 'Untitled event', cols: +$('#cols').value, rows: +$('#rows').value, mm: +$('#mm').value, shift: +$('#shift').value, tint: +$('#tint').value, open: $('#open').checked, board: $('#board').value, labels: $('#labels').value, colors };
+  const body = { id: ev.id, name: $('#evName').value.trim() || 'Untitled event', date: $('#evDate').value, price: +$('#evPrice').value, costs: +$('#evCosts').value, partner: $('#evPartner').value || null, cols: +$('#cols').value, rows: +$('#rows').value, mm: +$('#mm').value, shift: +$('#shift').value, tint: +$('#tint').value, open: $('#open').checked, board: $('#board').value, labels: $('#labels').value, colors };
   const destructive = ev.id && (newTarget || body.cols !== ev.cols || body.rows !== ev.rows);
   if (destructive && cells.length && !confirm(`This clears all ${cells.length} placed tiles. Continue?`)) return;
   if (newTarget) body.target = newTarget;
@@ -362,6 +394,48 @@ async function timelapse() {
   $('#tlBtn').disabled = false; $('#tlBtn').textContent = 'Make time-lapse video'; toast('Time-lapse saved');
 }
 $('#tlBtn').onclick = () => timelapse().catch(e => { toast('Video failed: ' + e.message); $('#tlBtn').disabled = false; $('#tlBtn').textContent = 'Make time-lapse video'; });
+
+/* ---------- partners (owner) ---------- */
+function fillPartnerSelect() { $('#evPartner').innerHTML = '<option value="">Cyberdyne (you)</option>' + PARTNERS.filter(x => x.active).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.region ? ' · ' + esc(x.region) : ''}</option>`).join(''); }
+function showKey(name, key) { const b = $('#newKeyBox'); b.hidden = false; b.innerHTML = `<p style="color:var(--ink)"><b>Sign-in key for ${esc(name)}:</b> <span class="link" style="display:inline-block">${esc(key)}</span></p><p>Send them this key and the link <b>${esc(location.origin)}</b>. It is shown only once; use “New key” if it is lost.</p>`; }
+async function partnersView() {
+  stopPoll(); show('vPartners'); PARTNERS = await MW.api('/api/partners'); fillPartnerSelect();
+  $('#pBody').innerHTML = PARTNERS.length ? PARTNERS.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.region) || '—'}</td><td>${x.split}%</td><td>${x.active ? 'Active' : 'Paused'}</td><td><button class="ghost" data-k="${esc(x.id)}">New key</button> <button class="ghost" data-a="${esc(x.id)}">${x.active ? 'Pause' : 'Reactivate'}</button></td></tr>`).join('') : '<tr><td colspan="5" class="note">No partners yet.</td></tr>';
+}
+$('#goPartners').onclick = partnersView; $('#backP').onclick = () => list(); $('#backM').onclick = () => list();
+$('#addP').onclick = async () => {
+  const name = $('#pName').value.trim(); if (!name) return toast('Enter a name');
+  const r = await MW.api('/api/partners', { method: 'POST', body: JSON.stringify({ name, region: $('#pRegion').value.trim(), split: +$('#pSplit').value }) });
+  $('#pName').value = ''; $('#pRegion').value = ''; await partnersView(); showKey(r.name, r.key);
+};
+$('#pBody').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const x = PARTNERS.find(q => q.id === (b.dataset.k || b.dataset.a));
+  if (b.dataset.k) { if (!confirm(`Make a new key for ${x.name}? Their old key stops working.`)) return; const r = await MW.api('/api/partners/' + x.id, { method: 'POST', body: JSON.stringify({ resetKey: true }) }); await partnersView(); showKey(r.name, r.key); }
+  if (b.dataset.a) { await MW.api('/api/partners/' + x.id, { method: 'POST', body: JSON.stringify({ active: !x.active }) }); partnersView(); }
+};
+
+/* ---------- monthly statement ---------- */
+let stmt = null;
+async function moneyView() {
+  stopPoll(); show('vMoney'); if (!$('#mMonth').value) $('#mMonth').value = new Date().toISOString().slice(0, 7);
+  stmt = await MW.api('/api/statement?month=' + $('#mMonth').value); const R = stmt.rows, sum = k => R.reduce((a, r) => a + r[k], 0);
+  $('#moneySub').textContent = ROLE === 'owner' ? 'All events dated in this month. Net = price − direct costs; each partner gets their % of net.' : 'Your events dated in this month and what you are owed. Net = price − direct costs.';
+  const tiles = ROLE === 'owner' ? [['Events', R.length], ['Takings', gbp(sum('price'))], ['Owed to partners', gbp(sum('partnerShare'))], ['Cyberdyne keeps', gbp(sum('ownerShare'))]] : [['Events', R.length], ['Takings', gbp(sum('price'))], ['You are owed', gbp(sum('partnerShare'))]];
+  $('#mStats').innerHTML = tiles.map(([l, v]) => `<div class="card" style="padding:14px"><div class="note">${l}</div><div style="font-size:26px;font-weight:800">${v}</div></div>`).join('');
+  const td = v => `<td style="text-align:right;white-space:nowrap">${gbp(v)}</td>`;
+  $('#mBody').innerHTML = R.length ? R.map(r => `<tr><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.name)}</td><td>${esc(r.partner || 'Cyberdyne')}${r.partner ? ' (' + r.split + '%)' : ''}</td>${td(r.price)}${td(r.costs)}${td(r.net)}${td(r.partnerShare)}${td(r.ownerShare)}</tr>`).join('') : '<tr><td colspan="8" class="note">No events dated in this month. Set the event date in Setup.</td></tr>';
+  if (ROLE === 'owner') {
+    const by = {}; R.filter(r => r.partner).forEach(r => { (by[r.partner] = by[r.partner] || { n: 0, owed: 0 }); by[r.partner].n++; by[r.partner].owed += r.partnerShare; });
+    const k = Object.keys(by); $('#mByPartner').innerHTML = k.length ? '<h2 style="font-size:20px">To pay partners</h2>' + k.map(n => `<p style="margin:4px 0"><b>${esc(n)}</b>: ${by[n].n} event${by[n].n > 1 ? 's' : ''}, owed <b>${gbp(by[n].owed)}</b></p>`).join('') : '';
+  } else $('#mByPartner').innerHTML = '';
+}
+$('#goMoney').onclick = moneyView;
+$('#signOut').onclick = () => { try { localStorage.removeItem('mw-key'); } catch (e) {} location.hash = ''; location.reload(); }; $('#mMonth').onchange = moneyView;
+$('#csvBtn').onclick = () => {
+  if (!stmt) return; const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['Date', 'Event', 'Run by', 'Partner %', 'Price', 'Direct costs', 'Net', 'Partner share', 'Cyberdyne share', 'Tiles'].map(q).join(',')].concat(stmt.rows.map(r => [r.date, r.name, r.partner || 'Cyberdyne', r.split, r.price, r.costs, r.net, r.partnerShare, r.ownerShare, r.tiles].map(q).join(',')));
+  dl(URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })), `statement-${stmt.month}.csv`);
+};
 
 start();
 }
